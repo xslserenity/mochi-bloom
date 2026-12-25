@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#fff8f2" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>奶油星糖 · Mochi Bloom</title>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="apple-touch-icon" href="./icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+SC:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="gameCanvas"></canvas>
+
+      <!-- Top Glassmorphic HUD (Visible during play) -->
+      <header id="hud" class="hud hidden">
+        <div class="hud-top-row">
+          <!-- XP Bar & Level -->
+          <div class="glass-pill xp-panel">
+            <div class="level-badge" id="hudLevel">Lv.1</div>
+            <div class="xp-bar-wrap">
+              <div class="xp-bar-track">
+                <div class="xp-bar-fill" id="hudXpFill"></div>
+              </div>
+              <div class="xp-meta">
+                <span id="hudXpText">0 / 12 星糖</span>
+                <span class="fever-tag hidden" id="hudFeverTag">🌈 糖霜狂热 ×1.5</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Center Timer, Score & Wave -->
+          <div class="glass-pill timer-panel">
+            <div class="timer-top">
+              <span class="timer-value" id="hudTimer">03:00</span>
+              <span class="score-pill" id="hudScore">0 分</span>
+            </div>
+            <div class="wave-badge" id="hudWave">第 1 波 · 莓果草坪</div>
+          </div>
+
+          <!-- Right Stats & Controls -->
+          <div class="hud-right-group">
+            <div class="glass-pill stats-panel">
+              <span class="stat-chip" title="击败果冻">🍮 <strong id="hudKills">0</strong></span>
+              <span class="stat-chip" title="本局星糖币">🪙 <strong id="hudCoins">0</strong></span>
+              <span class="stat-chip graze-chip" title="极限擦弹">⚡ <strong id="hudGraze">0</strong></span>
+            </div>
+            <button class="glass-icon-btn" id="btnAimMode" title="切换瞄准模式 (Tab：自动/鼠标精准)" aria-label="切换瞄准模式">🎯</button>
+            <button class="glass-icon-btn" id="btnSound" title="音效开关" aria-label="音效开关">🔊</button>
+            <button class="glass-icon-btn" id="btnPause" title="暂停 (Esc)" aria-label="暂停">⏸</button>
+          </div>
+        </div>
+
+        <!-- Secondary Row: HP, Fever, Dash, Loadout -->
+        <div class="hud-sub-row">
+          <div class="hud-vitals">
+            <div class="glass-mini hp-box">
+              <span class="vital-icon">💗</span>
+              <div class="mini-track">
+                <div class="mini-fill hp-fill" id="hudHpFill"></div>
+              </div>
+              <span class="vital-text" id="hudHpText">100/100</span>
+            </div>
+            <div class="glass-mini fever-box">
+              <span class="vital-icon">✨</span>
+              <div class="mini-track">
+                <div class="mini-fill fever-fill" id="hudFeverFill"></div>
+              </div>
+              <span class="vital-text" id="hudFeverText">0%</span>
+            </div>
+            <div class="glass-mini dash-box" id="hudDashBox">
+              <span class="vital-icon">💨</span>
+              <span class="vital-text" id="hudDashText">冲刺就绪</span>
+            </div>
+            <div class="glass-mini aim-box" id="hudAimBox">
+              <span class="vital-text" id="hudAimText">自动索敌</span>
+            </div>
+          </div>
+
+          <div class="hud-loadout" id="hudLoadout"></div>
+        </div>
+
+        <!-- Right Side Floating Competitive Rail: Style Rank + Combo + Active Bounty -->
+        <aside class="hud-competitive-rail">
+          <div class="style-card rank-c" id="styleCard">
+            <div class="style-letter-row">
+              <span class="style-letter" id="styleLetter">C</span>
+              <div class="style-info">
+                <div class="style-title" id="styleTitle">甜心起步</div>
+                <div class="style-mult" id="styleMult">积分 ×1.0</div>
+              </div>
+            </div>
+            <div class="style-track">
+              <div class="style-fill" id="styleFill"></div>
+            </div>
+            <div class="style-combo-row hidden" id="hudCombo">
+              <strong id="hudComboNum">12</strong>
+              <span>COMBO</span>
+            </div>
+          </div>
+
+          <div class="bounty-card hidden" id="bountyCard">
+            <div class="bounty-head">
+              <span class="bounty-tag">🎯 竞技悬赏</span>
+              <span class="bounty-timer" id="bountyTimer">15s</span>
+            </div>
+            <div class="bounty-desc" id="bountyDesc">15秒内完成 4 次擦弹</div>
+            <div class="bounty-bar-row">
+              <div class="bounty-track">
+                <div class="bounty-fill" id="bountyFill"></div>
+              </div>
+              <span class="bounty-prog" id="bountyProg">0/4</span>
+            </div>
+            <div class="bounty-reward" id="bountyReward">奖励：+600分 · 🪙12</div>
+          </div>
+        </aside>
+
+        <!-- Boss Health Bar -->
+        <div class="boss-bar-wrap hidden" id="bossBarWrap">
+          <div class="glass-pill boss-bar-card">
+            <div class="boss-bar-head">
+              <span id="bossName">👑 草莓布丁大王</span>
+              <span id="bossHpText">100%</span>
+            </div>
+            <div class="boss-track">
+              <div class="boss-fill" id="bossHpFill"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile Touch Floating Dash Button (Bottom-Right) -->
+        <button id="mobileDashBtn" class="mobile-dash-btn hidden" type="button" aria-label="糖霜冲刺">
+          <span class="mobile-dash-icon" id="mobileDashIcon">💨</span>
+          <span class="mobile-dash-label" id="mobileDashLabel">冲刺</span>
+        </button>
+      </header>
+
+      <!-- Floating Toast Banner (Events / Boss / Evolution / Bounty) -->
+      <div id="toastBanner" class="toast-banner hidden"></div>
+
+      <!-- Title / Start Overlay -->
+      <section id="titleScreen" class="overlay">
+        <div class="glass-modal title-modal">
+          <div class="title-badge">🍓 奶油治愈 × 高手感竞技割草</div>
+          <h1 class="game-title">
+            <span class="title-cn">奶油星糖</span>
+            <span class="title-en">Mochi Bloom · Arena</span>
+          </h1>
+          <p class="title-desc">
+            极限<strong>擦弹</strong>与<strong>完美闪避</strong>反击爆发，冲刺 <strong>SSS 操作评价</strong>、完成限时悬赏，在丝滑微顿帧手感中打出满屏糖霜爆裂高分！
+          </p>
+
+          <!-- Mode Selector -->
+          <div class="mode-selector" id="modeSelector">
+            <button type="button" class="mode-btn active" data-mode="blitz">
+              <span class="mode-icon">🏆</span>
+              <span class="mode-text">
+                <strong>3分钟极速冲分赛</strong>
+                <small>高密度波次 · 决战布丁王 · 冲榜模式</small>
+              </span>
+            </button>
+            <button type="button" class="mode-btn" data-mode="endless">
+              <span class="mode-icon">♾️</span>
+              <span class="mode-text">
+                <strong>无尽甜点风暴</strong>
+                <small>自由构筑觉醒武器 · 挑战极限生存</small>
+              </span>
+            </button>
+          </div>
+
+          <div class="title-stats-bar">
+            <div class="meta-chip">
+              <span class="meta-label">星糖币</span>
+              <span class="meta-val">🪙 <strong id="metaCoins">0</strong></span>
+            </div>
+            <div class="meta-chip">
+              <span class="meta-label">最高积分</span>
+              <span class="meta-val">🏆 <strong id="metaBestScore">0</strong></span>
+            </div>
+            <div class="meta-chip">
+              <span class="meta-label">最佳生存</span>
+              <span class="meta-val">⏱ <strong id="metaBestTime">00:00</strong></span>
+            </div>
+          </div>
+
+          <div class="title-actions">
+            <button id="btnStart" class="btn-primary btn-lg">
+              <span>✨ 立即开打</span>
+            </button>
+            <button id="btnShop" class="btn-glass btn-lg">
+              <span>🧁 甜品工坊</span>
+            </button>
+            <button id="btnRank" class="btn-glass btn-lg">
+              <span>🏅 冲分榜</span>
+            </button>
+          </div>
+
+          <div class="controls-guide desktop-guide">
+            <span><kbd>WASD</kbd> / <kbd>方向键</kbd> 精准走位</span>
+            <span><kbd>Space</kbd> / <kbd>右键</kbd> 极限闪避冲刺</span>
+            <span><kbd>Tab</kbd> 切换手动/自动瞄准</span>
+            <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 秒速选牌</span>
+          </div>
+          <div class="controls-guide mobile-guide">
+            <span>👆 <strong>单指滑动</strong> 任意位置呼出摇杆走位</span>
+            <span>💨 <strong>右下按钮</strong> 极限闪避反击（亮起即完美时机！）</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Leaderboard Overlay -->
+      <section id="rankScreen" class="overlay hidden">
+        <div class="glass-modal rank-modal">
+          <div class="modal-header">
+            <div>
+              <h2>🏅 甜点竞技排行榜</h2>
+              <p class="modal-sub">本地最高分 Top 6 记录（3分钟冲分赛与无尽模式）</p>
+            </div>
+          </div>
+          <div class="rank-list" id="rankList"></div>
+          <div class="modal-footer">
+            <button id="btnRankBack" class="btn-primary">返回主界面</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bakery Permanent Upgrade Shop Overlay -->
+      <section id="shopScreen" class="overlay hidden">
+        <div class="glass-modal shop-modal">
+          <div class="modal-header">
+            <div>
+              <h2>🧁 甜品工坊</h2>
+              <p class="modal-sub">消耗每局收集的星糖币，永久提升糯米团子的基础属性</p>
+            </div>
+            <div class="shop-wallet">🪙 <strong id="shopCoins">0</strong></div>
+          </div>
+          <div class="shop-grid" id="shopGrid"></div>
+          <div class="modal-footer">
+            <button id="btnShopBack" class="btn-primary">返回主界面</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Up 3-Choice Modal -->
+      <section id="levelUpScreen" class="overlay hidden">
+        <div class="glass-modal levelup-modal">
+          <div class="levelup-badge" id="levelUpBadge">✨ 等级提升！</div>
+          <h2 id="levelUpTitle">选择一份甜点祝福</h2>
+          <p class="modal-sub" id="levelUpSub">按键盘 1 / 2 / 3 或点击卡片立即生效</p>
+          <div class="choice-grid" id="choiceGrid"></div>
+          <div class="levelup-footer">
+            <button id="btnReroll" class="btn-glass">
+              🎲 换一批 (<span id="rerollCount">2</span>)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Modal -->
+      <section id="pauseScreen" class="overlay hidden">
+        <div class="glass-modal pause-modal">
+          <div class="levelup-badge">☕ 下午茶小憩</div>
+          <h2>游戏已暂停</h2>
+          <div class="pause-build-list" id="pauseBuildList"></div>
+          <div class="title-actions">
+            <button id="btnResume" class="btn-primary">继续冲分</button>
+            <button id="btnQuitRun" class="btn-glass">结算并返回主界面</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over / Victory Summary Modal -->
+      <section id="summaryScreen" class="overlay hidden">
+        <div class="glass-modal summary-modal">
+          <div class="summary-top-row">
+            <div>
+              <div class="summary-badge" id="summaryBadge">🍓 甜点派对结束</div>
+              <h2 id="summaryTitle">团子吃撑啦！</h2>
+            </div>
+            <div class="summary-grade-badge" id="summaryGrade">S</div>
+          </div>
+
+          <div class="summary-kpis">
+            <div class="kpi-card highlight">
+              <div class="kpi-label">本局总分</div>
+              <div class="kpi-val" id="sumScore">0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">完美闪避 / 擦弹</div>
+              <div class="kpi-val" id="sumSkill">0 / 0</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">击破 / 连击</div>
+              <div class="kpi-val" id="sumKills">0 / 0</div>
+            </div>
+            <div class="kpi-card highlight">
+              <div class="kpi-label">获得星糖币</div>
+              <div class="kpi-val" id="sumCoins">+0</div>
+            </div>
+          </div>
+
+          <div class="dps-section">
+            <div class="dps-title">本局武器输出榜 · 最高操作评级 <strong id="sumPeakRank">C</strong></div>
+            <div class="dps-bars" id="sumDpsBars"></div>
+          </div>
+
+          <div class="title-actions">
+            <button id="btnRetry" class="btn-primary btn-lg">⚡ 再冲一把！</button>
+            <button id="btnSummaryShop" class="btn-glass btn-lg">🧁 工坊强化</button>
+            <button id="btnSummaryRank" class="btn-glass btn-lg">🏅 看排行榜</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <script defer src="./js/audio.js"></script>
+    <script defer src="./js/data.js"></script>
+    <script defer src="./js/renderer.js"></script>
+    <script defer src="./js/game.js"></script>
+    <script defer src="./js/main.js"></script>
+  </body>
+</html>

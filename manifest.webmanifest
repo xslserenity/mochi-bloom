@@ -1,0 +1,16 @@
+{
+  "name": "奶油星糖 · Mochi Bloom",
+  "short_name": "奶油星糖",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fff8f2",
+  "theme_color": "#fff8f2",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
